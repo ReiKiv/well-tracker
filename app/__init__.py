@@ -118,7 +118,7 @@ def create_app() -> Flask:
         return render_template("login.html", error=error)
 
     @app.route("/logout")
- def logout():
+    def logout():
         session.clear()
         return redirect(url_for("login"))
 
