@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Well Tracker{% endblock %}
+{% block content %}
+<h1>This week ({{ summary.week_start }} → {{ summary.week_end }})</h1>
+<div class="card"><div class="row"><span class="dim">Sessions</span><span class="big">{{ summary.sessions }}</span></div></div>
+<div class="card"><div class="row"><span class="dim">Working sets</span><span class="big">{{ summary.sets_logged }}</span></div></div>
+<div class="card"><div class="row"><span class="dim">Volume (kg)</span><span class="big">{{ summary.volume_kg }}</span></div></div>
+<h2>kcal per day</h2>
+{% if summary.kcal_per_day %}
+<table><tr><th>Day</th><th>kcal</th></tr>
+{% for d, k in summary.kcal_per_day.items() %}<tr><td>{{ d }}</td><td>{{ k }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="dim">No meals logged this week yet.</p>{% endif %}
+{% endblock %}

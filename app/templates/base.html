@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Well Tracker{% endblock %}</title>
+<style>
+:root { --bg:#111318; --card:#1b1e27; --line:#2a2e3a; --text:#e8e6df; --dim:#9a97a3; --accent:#7c5cff; --ok:#5fc47a; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; line-height:1.5; padding-bottom:4rem; }
+.wrap { max-width:720px; margin:0 auto; padding:1rem; }
+h1 { font-size:1.35rem; margin:.5rem 0 1rem; }
+h2 { font-size:1.05rem; margin:1.25rem 0 .5rem; color:var(--dim); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:1rem; margin-bottom:.75rem; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.dim { color:var(--dim); font-size:.85rem; }
+input, select, textarea, button { font:inherit; width:100%; padding:.55rem .6rem; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; }
+button { background:var(--accent); color:#fff; border:none; font-weight:600; cursor:pointer; padding:.6rem; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.grid3 { display:grid; grid-template-columns:1.4fr .8fr .8fr .8fr; gap:.5rem; }
+nav.top { display:flex; gap:.5rem; padding:.75rem 1rem; border-bottom:1px solid var(--line); background:var(--card); }
+nav.top a { color:var(--dim); text-decoration:none; font-size:.9rem; }
+nav.top a:hover { color:var(--text); }
+.flash { background:var(--card); border-left:3px solid var(--ok); padding:.6rem .9rem; border-radius:6px; margin:.5rem 0; font-size:.9rem; }
+.big { font-size:1.6rem; font-weight:700; }
+table { width:100%; border-collapse:collapse; font-size:.9rem; }
+th, td { text-align:left; padding:.4rem .35rem; border-bottom:1px solid var(--line); }
+th { color:var(--dim); font-weight:500; }
+label { display:block; font-size:.8rem; color:var(--dim); margin-bottom:.2rem; }
+.exblock { border:1px solid var(--line); border-radius:10px; padding:.75rem; margin-bottom:.6rem; background:var(--card); }
+.checkline { display:flex; align-items:center; gap:.5rem; margin:.25rem 0; font-size:.92rem; }
+.checkline input { width:auto; }
+</style>
+</head>
+<body>
+<nav class="top">
+  <a href="/">Dashboard</a>
+  <a href="/workout/new">Log workout</a>
+  <a href="/meals">Meals</a>
+  {% if session.get('user') %}<a href="/logout">Logout</a>{% endif %}
+</nav>
+<div class="wrap">
+{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</div>
+</body>
+</html>
