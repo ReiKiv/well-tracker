@@ -1,5 +1,11 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+    { "source": "/", "destination": "/api/index?orig=/" },
+    { "source": "/login", "destination": "/api/index?orig=/login" },
+    { "source": "/logout", "destination": "/api/index?orig=/logout" },
+    { "source": "/workout/new", "destination": "/api/index?orig=/workout/new" },
+    { "source": "/session/(.*)", "destination": "/api/index?orig=/session/$1" },
+    { "source": "/meals", "destination": "/api/index?orig=/meals" },
+    { "source": "/healthz", "destination": "/api/index?orig=/healthz" }
   ]
 }
