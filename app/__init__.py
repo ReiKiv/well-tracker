@@ -184,7 +184,7 @@ def create_app() -> Flask:
     @app.route("/meals", methods=["GET", "POST"])
     def log_meal():
         if not session.get("user"):
-            return redirect(url_for("login"))
+            return redirect(url_for("login")
         today = date.today().isoformat()
         if request.method == "POST":
             conn = get_engine_connection()
@@ -220,5 +220,20 @@ def create_app() -> Flask:
         if app.config.get("BOOT_ERROR"):
             return _health_payload(app.config["BOOT_ERROR"])
         return {"status": "ok"}
+
+    # Serverless path shim: Vercel forwards the REWRITTEN destination path
+    # (/api/index, /api/index/login, ...) to this function. Strip that prefix
+    # before Flask's router sees it, so routes resolve under their real paths.
+    # Implemented INSIDE the factory so it works whichever export name the
+    # Vercel runtime binds (app or application).
+    _wsgi_original = app.wsgi_app
+
+    def _strip_serverless_prefix(environ, start_response):
+        path_info = environ.get("PATH_INFO", "")
+        if path_info == "/api/index" or path_info.startswith("/api/index/"):
+            environ["PATH_INFO"] = path_info[len("/api/index"):] or "/"
+        return _wsgi_original(environ, start_response)
+
+    app.wsgi_app = _strip_serverless_prefix
 
     return app
