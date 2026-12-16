@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Session — Well Tracker{% endblock %}
+{% block content %}
+<h1>{{ detail.gym_slot }} — {{ detail.session_date }}{% if detail.is_makeup %} (make-up){% endif %}</h1>
+{% if detail.notes %}<p class="dim">{{ detail.notes }}</p>{% endif %}
+<table>
+  <tr><th>Exercise</th><th>Set</th><th>kg</th><th>Reps</th><th>RIR</th></tr>
+  {% for s in detail.sets %}
+  <tr><td>{{ s.name }}</td><td>{{ s.set_number }}</td><td>{{ s.weight_kg if s.weight_kg is not none else 'bw' }}</td><td>{{ s.reps }}</td><td>{{ s.reps_in_reserve if s.reps_in_reserve is not none else '—' }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

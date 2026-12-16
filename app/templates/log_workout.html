@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Log workout — Well Tracker{% endblock %}
+{% block content %}
+<h1>Log workout</h1>
+<form method="post">
+  <div class="card">
+    <div class="grid2">
+      <div><label>Date</label><input type="date" name="date" value="{{ today }}" required></div>
+      <div><label>Session</label>
+        <select name="slot">
+          <option value="GYM_A">Gym A — Push + Legs</option>
+          <option value="GYM_B">Gym B — Pull + Core</option>
+          <option value="GYM_C">Gym C — Full Body</option>
+          <option value="SAT">Saturday — Calisthenics</option>
+        </select></div>
+    </div>
+    <p></p>
+    <label class="checkline"><input type="checkbox" name="is_makeup"> Make-up session (schedule shifted)</label>
+    <label>Notes</label>
+    <input name="notes" placeholder="optional">
+  </div>
+  <h2>Sets — fill only what you did</h2>
+  {% for ex in exercises %}
+  <div class="exblock">
+    <div class="row"><strong>{{ ex.name }}</strong><span class="dim">target {{ ex.target_sets }}×{{ ex.target_reps_low }}–{{ ex.target_reps_high }} · rest {{ ex.rest_seconds }}s</span></div>
+    <input type="hidden" name="exercise_ids" value="{{ ex.id }}">
+    <p></p>
+    <div class="grid3">
+      <div><label>Weight (kg)</label><input name="weight_{{ ex.id }}" inputmode="decimal" placeholder="bw / blank"></div>
+      <div><label>Reps</label><input name="reps_{{ ex.id }}" inputmode="numeric" placeholder="10"></div>
+      <div><label>RIR</label><input name="rir_{{ ex.id }}" inputmode="numeric" placeholder="2"></div>
+      <div><label>Sets</label><input name="sets_{{ ex.id }}" inputmode="numeric" placeholder="3"></div>
+    </div>
+  </div>
+  {% endfor %}
+  <button>Save session</button>
+</form>
+{% endblock %}

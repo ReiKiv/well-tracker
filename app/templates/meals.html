@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Meals — Well Tracker{% endblock %}
+{% block content %}
+<h1>Meal log — {{ view_date }}</h1>
+<div class="card">
+  <div class="row"><span class="dim">Total</span>
+  <span><span class="big">{{ totals.kcal }}</span> <span class="dim">kcal · P {{ totals.protein_g }}g · C {{ totals.carbs_g }}g · F {{ totals.fat_g }}g</span></span></div>
+</div>
+<h2>Add item</h2>
+<form method="post" class="card">
+  <input type="hidden" name="date" value="{{ view_date }}">
+  <label>Item</label><input name="item_name" required placeholder="Rice (1 cup)">
+  <div class="grid2">
+    <div><label>kcal</label><input name="kcal" inputmode="numeric" required></div>
+    <div><label>Source tier</label>
+      <select name="source_tier">
+        <option value="MANUAL">Manual</option>
+        <option value="OFFICIAL">Official</option>
+        <option value="QC_LABEL">QC label</option>
+        <option value="THIRD_PARTY">Third party</option>
+        <option value="ESTIMATE">Estimate</option>
+      </select></div>
+  </div>
+  <div class="grid3">
+    <div><label>Protein g</label><input name="protein_g" inputmode="decimal" placeholder="0"></div>
+    <div><label>Carbs g</label><input name="carbs_g" inputmode="decimal" placeholder="0"></div>
+    <div><label>Fat g</label><input name="fat_g" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <p></p>
+  <button>Add</button>
+</form>
+<h2>Logged today</h2>
+{% if meals %}
+<table>
+  <tr><th>Item</th><th>kcal</th><th>P/C/F</th><th>Tier</th></tr>
+  {% for m in meals %}
+  <tr><td>{{ m.item_name }}</td><td>{{ m.kcal }}</td><td class="dim">{{ m.protein_g }}/{{ m.carbs_g }}/{{ m.fat_g }}</td><td class="dim">{{ m.source_tier }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="dim">Nothing logged yet.</p>{% endif %}
+{% endblock %}
