@@ -44,8 +44,9 @@ def get_connection():
 
 def _parse_postgres_url(url: str) -> dict:
     """Convert postgresql://user:pass@host:port/db into psycopg2 kwargs.
-    Kept manual to avoid an extra dependency."""
-    from urllib.parse import urlparse
+    Userinfo is percent-decoded, so special characters in passwords (@, :, !)
+    must be percent-encoded in the URL itself (e.g. @ -> %40)."""
+    from urllib.parse import unquote, urlparse
 
     if url.startswith("postgresql+psycopg2://"):
         url = url.replace("postgresql+psycopg2://", "postgresql://", 1)
@@ -54,8 +55,8 @@ def _parse_postgres_url(url: str) -> dict:
     return {
         "host": parts.hostname or "localhost",
         "port": parts.port or 5432,
-        "user": parts.username or "postgres",
-        "password": parts.password or "",
+        "user": unquote(parts.username) if parts.username else "postgres",
+        "password": unquote(parts.password) if parts.password else "",
         "dbname": dbname,
     }
 
