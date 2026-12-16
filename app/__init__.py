@@ -184,7 +184,7 @@ def create_app() -> Flask:
     @app.route("/meals", methods=["GET", "POST"])
     def log_meal():
         if not session.get("user"):
-            return redirect(url_for("login")
+            return redirect(url_for("login"))
         today = date.today().isoformat()
         if request.method == "POST":
             conn = get_engine_connection()
