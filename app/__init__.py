@@ -39,6 +39,22 @@ def get_engine_connection():
     return conn
 
 
+def _url_diagnostics() -> dict:
+    """Non-secret info about DATABASE_URL as the runtime actually sees it."""
+    url = os.environ.get("DATABASE_URL", "")
+    diag = {"database_url_set": bool(url.strip()), "scheme": None,
+            "host": None, "port": None}
+    if url.strip():
+        diag["scheme"] = url.split(":")[0]
+        try:
+            from core.db import _parse_postgres_url
+            parsed = _parse_postgres_url(url)
+            diag["host"], diag["port"] = parsed["host"], parsed["port"]
+        except Exception:  # noqa: BLE001 — diagnostics must never crash the app
+            diag["host"] = "PARSE_FAILED"
+    return diag
+
+
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-only-insecure")
@@ -63,8 +79,15 @@ def create_app() -> Flask:
         if not err:
             return None
         if request.endpoint == "healthz":
-            return {"status": "degraded", "error": err}
+            return _health_payload(err)
         return f"Well Tracker cannot reach its database.\n{err}", 503
+
+    def _health_payload(err):
+        return {
+            "status": "degraded",
+            "error": err,
+            "url": _url_diagnostics(),
+        }
 
     @app.route("/")
     def dashboard():
@@ -95,7 +118,7 @@ def create_app() -> Flask:
         return render_template("login.html", error=error)
 
     @app.route("/logout")
-    def logout():
+ def logout():
         session.clear()
         return redirect(url_for("login"))
 
@@ -193,7 +216,9 @@ def create_app() -> Flask:
 
     @app.route("/healthz")
     def healthz():
-        # Uptime probe: ok = DB reachable, degraded = carries the boot error text.
+        # Diagnostics probe: ok = DB reachable; degraded = carries boot error + URL info.
+        if app.config.get("BOOT_ERROR"):
+            return _health_payload(app.config["BOOT_ERROR"])
         return {"status": "ok"}
 
     return app
