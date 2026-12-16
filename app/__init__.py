@@ -8,33 +8,21 @@ from flask import Flask, flash, redirect, render_template, request, session, url
 from core import db, queries
 
 
-class CrossEngineCursor:
-    """Normalize psycopg2 cursors to the sqlite3-style interface used by core/.
-
-    sqlite3 uses ? placeholders, psycopg2 uses %s — and psycopg2 commits via the
-    connection, not the cursor. This adapter keeps queries.py engine-agnostic.
-    """
-
-    def __init__(self, conn):
-        self._conn = conn
-
-    def execute(self, sql, params=()):
-        cur = self._conn.cursor()
-        cur.execute(sql.replace("?", "%s"), params)
-        return cur
-
-    def commit(self):
-        self._conn.commit()
-
-
 class CrossEngineConnection:
-    """Wrap a psycopg2 connection so core/ sees the sqlite3 API shape."""
+    """Wrap a psycopg2 connection so core/ sees the sqlite3-style API.
+
+    sqlite3 uses ? placeholders and executes directly on the connection;
+    psycopg2 uses %s and needs a cursor. This adapter keeps queries.py
+    engine-agnostic (schema parity rule, exit-clause.md).
+    """
 
     def __init__(self, pg_conn):
         self._pg = pg_conn
 
     def execute(self, sql, params=()):
-        return self._pg.cursor().execute(sql.replace("?", "%s"), params)
+        cur = self._pg.cursor()
+        cur.execute(sql.replace("?", "%s"), params)
+        return cur  # psycopg2 cursors already provide .description/.fetchone/.fetchall
 
     def commit(self):
         self._pg.commit()
@@ -55,12 +43,28 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-only-insecure")
 
-    # Migrations run once at boot (idempotent) — same files dev and prod.
-    conn = get_engine_connection()
+    # Boot softly: on serverless the DB may be unreachable (bad URL, IPv6-only
+    # host, rotated password). Crash at import = opaque FUNCTION_INVOCATION_FAILED;
+    # storing the error keeps the app alive so /healthz can tell us the truth.
+    app.config["BOOT_ERROR"] = None
     try:
-        db.apply_migrations(conn)
-    finally:
-        conn.close()
+        conn = get_engine_connection()
+        try:
+            db.apply_migrations(conn)
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001 — deliberate: report, don't die
+        app.config["BOOT_ERROR"] = f"{type(exc).__name__}: {exc}"
+
+    @app.before_request
+    def _db_guard():
+        """While the DB is down, serve a readable 503 instead of crashing."""
+        err = app.config.get("BOOT_ERROR")
+        if not err:
+            return None
+        if request.endpoint == "healthz":
+            return {"status": "degraded", "error": err}
+        return f"Well Tracker cannot reach its database.\n{err}", 503
 
     @app.route("/")
     def dashboard():
@@ -189,7 +193,7 @@ def create_app() -> Flask:
 
     @app.route("/healthz")
     def healthz():
-        # Uptime probe for hosting platforms.
+        # Uptime probe: ok = DB reachable, degraded = carries the boot error text.
         return {"status": "ok"}
 
     return app
