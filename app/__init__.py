@@ -221,17 +221,27 @@ def create_app() -> Flask:
             return _health_payload(app.config["BOOT_ERROR"])
         return {"status": "ok"}
 
-    # Serverless path shim: Vercel forwards the REWRITTEN destination path
-    # (/api/index, /api/index/login, ...) to this function. Strip that prefix
-    # before Flask's router sees it, so routes resolve under their real paths.
-    # Implemented INSIDE the factory so it works whichever export name the
-    # Vercel runtime binds (app or application).
+    # Serverless path shim: Vercel forwards only the REWRITTEN destination path
+    # (/api/index) to this function — the browser's original URL never reaches
+    # PATH_INFO. vercel.json therefore rewrites each route to /api/index?orig=<path>
+    # and this shim reconstructs the real route from the orig parameter.
     _wsgi_original = app.wsgi_app
 
     def _strip_serverless_prefix(environ, start_response):
-        path_info = environ.get("PATH_INFO", "")
-        if path_info == "/api/index" or path_info.startswith("/api/index/"):
-            environ["PATH_INFO"] = path_info[len("/api/index"):] or "/"
+        from urllib.parse import parse_qs
+
+        orig = parse_qs(environ.get("QUERY_STRING", "")).get("orig", [None])[0]
+        if orig is not None:
+            if orig.strip("/") in ("", "index", "api/index"):
+                environ["PATH_INFO"] = "/"
+            else:
+                environ["PATH_INFO"] = "/" + orig.strip("/")
+        else:
+            # Fallback: direct function hits or LAN runs keep their PATH_INFO;
+            # strip a literal /api/index prefix if present.
+            path_info = environ.get("PATH_INFO", "")
+            if path_info == "/api/index" or path_info.startswith("/api/index/"):
+                environ["PATH_INFO"] = path_info[len("/api/index"):] or "/"
         return _wsgi_original(environ, start_response)
 
     app.wsgi_app = _strip_serverless_prefix
